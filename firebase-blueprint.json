@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "shift": {
+      "title": "Shift",
+      "description": "Represents an operational shift with all patrol performances, personnel force, officers, arrests, vehicles and claims",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the shift" },
+        "date": { "type": "string", "description": "Date in YYYY-MM-DD or DD/MM/YYYY format" },
+        "timeRange": { "type": "string", "description": "Time range e.g. 06:00 - 14:00" },
+        "shiftType": { "type": "string", "description": "MORNING, AFTERNOON, or NIGHT" },
+        "status": { "type": "string", "description": "ACTIVE, LOCKED, or UNREGISTERED" },
+        "isLocked": { "type": "boolean", "description": "Whether the shift is locked by Secretariat" },
+        "isRegistered": { "type": "boolean", "description": "Whether the shift has registered baseline force" },
+        "updatedAt": { "type": "string", "description": "Timestamp of last modification" }
+      },
+      "required": ["id", "date", "shiftType"]
+    },
+    "meta": {
+      "title": "Application Metadata",
+      "description": "Global operational state such as the currently active shift ID",
+      "type": "object",
+      "properties": {
+        "activeShiftId": { "type": "string", "description": "The current active shift ID" },
+        "updatedAt": { "type": "string", "description": "Last update timestamp" }
+      }
+    },
+    "flashAlert": {
+      "title": "Flash Alert",
+      "description": "Real-time emergency operational broadcasts and tactical flash notifications",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique alert ID" },
+        "title": { "type": "string", "description": "Alert title" },
+        "message": { "type": "string", "description": "Alert text body" },
+        "priority": { "type": "string", "description": "CRITICAL, HIGH, or INFO" },
+        "category": { "type": "string", "description": "WANTED_VEHICLE, WANTED_PERSON, DIRECTIVE, INCIDENT, CALLOUT, GENERAL" },
+        "scope": { "type": "string", "description": "ALL, A, B, E, AKINHTA, or specific station" },
+        "targetLabel": { "type": "string", "description": "Human readable target label" },
+        "createdAt": { "type": "string", "description": "Creation ISO timestamp" },
+        "time": { "type": "string", "description": "Creation time HH:MM" },
+        "sender": { "type": "string", "description": "Broadcaster unit name" },
+        "isActive": { "type": "boolean", "description": "Whether alert is currently active" },
+        "resolvedAt": { "type": "string", "description": "Resolution ISO timestamp" },
+        "resolvedBy": { "type": "string", "description": "Officer who resolved the alert" }
+      },
+      "required": ["id", "title", "message", "priority", "scope", "isActive"]
+    }
+  },
+  "firestore": {
+    "shifts/{shiftId}": {
+      "entity": "shift",
+      "description": "Collection of all 6-month historical and active shifts"
+    },
+    "meta/{metaId}": {
+      "entity": "meta",
+      "description": "Operational metadata"
+    },
+    "flash_alerts/{alertId}": {
+      "entity": "flashAlert",
+      "description": "Real-time operational alerts sent by Secretariat or Control"
+    }
+  }
+}

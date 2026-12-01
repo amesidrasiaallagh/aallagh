@@ -1,0 +1,6 @@
+{
+  "name": "Απόδοση Α' Αλλαγής Περιπολικών - Άμεση Δράση",
+  "description": "Σύστημα διαχείρισης απόδοσης, προσαγωγών, αυτοφώρων και αναφορών βάρδιας για την Α' Αλλαγή Περιπολικών - Άμεση Δράση Αττικής.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
