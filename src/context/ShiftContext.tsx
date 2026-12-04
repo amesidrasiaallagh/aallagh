@@ -29,6 +29,8 @@ import { db } from '../firebase';
 import {
   doc,
   collection,
+  query,
+  where,
   onSnapshot,
   setDoc,
   getDoc,
@@ -130,10 +132,22 @@ export const syncPerformancesWithLoggedEvents = (shiftData: ShiftData): ShiftDat
     const vCars = stVeh.filter(v => isCarType(v.vehicleType) || v.vehicleType === 'ΑΥΤΟΚΙΝΗΤΟ - Ι.Χ.Φ.').length;
     const vMotos = stVeh.filter(v => !isCarType(v.vehicleType) || v.vehicleType === 'ΔΙΚΥΚΛΟ' || (v.vehicleType && v.vehicleType.includes('Δ/Κ'))).length;
 
+    const prevProsImed = Number(existingPerf.prosagogesImedapoi) || 0;
+    const prevProsAllod = Number(existingPerf.prosagogesAllodapoi) || 0;
+    const deltaImed = pImed - prevProsImed;
+    const deltaAllod = pAllod - prevProsAllod;
+    const baseElegxoiImed = Number(existingPerf.elegxoiAtomonImedapoi) || 0;
+    const baseElegxoiAllod = Number(existingPerf.elegxoiAtomonAllodapoi) || 0;
+
+    const nextElegxoiImed = Math.max(pImed, baseElegxoiImed + deltaImed);
+    const nextElegxoiAllod = Math.max(pAllod, baseElegxoiAllod + deltaAllod);
+
     updatedPerformances[existingKey] = {
       ...existingPerf,
       stationCode: existingPerf.stationCode || stCode,
       submitted: Boolean(existingPerf.submitted),
+      elegxoiAtomonImedapoi: nextElegxoiImed,
+      elegxoiAtomonAllodapoi: nextElegxoiAllod,
       prosagogesImedapoi: pImed,
       prosagogesAllodapoi: pAllod,
       syllipseisListia: sListia,
@@ -621,7 +635,6 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     let unsubMeta: Unsubscribe | null = null;
     let unsubForce: Unsubscribe | null = null;
-    let unsubList: Unsubscribe | null = null;
     let unsubAlerts: Unsubscribe | null = null;
 
     try {
@@ -672,26 +685,6 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         console.warn('Firestore force meta warning:', err);
       });
 
-      // 2. Listen to all shifts collection (6-month history)
-      const shiftsColRef = collection(db, 'shifts');
-      unsubList = onSnapshot(shiftsColRef, (snapshot) => {
-        const loadedList: any[] = [];
-        snapshot.forEach((d) => {
-          const s = d.data() as ShiftData;
-          if (s && s.id) {
-            loadedList.push(s);
-            allLoadedShiftsRef.current.set(s.id, s);
-          }
-        });
-        const fullList = buildFullShiftsList(loadedList);
-        setShiftsList(fullList);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_LIST_KEY, JSON.stringify(fullList));
-        } catch {}
-      }, (err) => {
-        console.warn('Firestore shifts collection warning:', err);
-      });
-
       // 3. Listen to Flash Alerts in real-time
       const alertsColRef = collection(db, 'flash_alerts');
       unsubAlerts = onSnapshot(alertsColRef, (snapshot) => {
@@ -739,10 +732,47 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       if (unsubMeta) unsubMeta();
       if (unsubForce) unsubForce();
-      if (unsubList) unsubList();
       if (unsubAlerts) unsubAlerts();
     };
   }, []);
+
+  // 2. Listen to shifts collection:
+  //    - Patrol Portal loads only open/unlocked shifts (prevents reading full locked history on every patrol open)
+  //    - Secretariat loads full shifts history
+  useEffect(() => {
+    const isPortal = isPortalLink || activeRole === 'PATROL';
+    let unsubList: Unsubscribe | null = null;
+
+    try {
+      const shiftsQuery = isPortal
+        ? query(collection(db, 'shifts'), where('isLocked', '==', false))
+        : collection(db, 'shifts');
+
+      unsubList = onSnapshot(shiftsQuery, (snapshot) => {
+        const loadedList: any[] = [];
+        snapshot.forEach((d) => {
+          const s = d.data() as ShiftData;
+          if (s && s.id) {
+            loadedList.push(s);
+            allLoadedShiftsRef.current.set(s.id, s);
+          }
+        });
+        const fullList = buildFullShiftsList(loadedList);
+        setShiftsList(fullList);
+        try {
+          localStorage.setItem(LOCAL_STORAGE_LIST_KEY, JSON.stringify(fullList));
+        } catch {}
+      }, (err) => {
+        console.warn('Firestore shifts collection warning:', err);
+      });
+    } catch (e) {
+      console.error('Firestore shifts list init error:', e);
+    }
+
+    return () => {
+      if (unsubList) unsubList();
+    };
+  }, [isPortalLink, activeRole]);
 
   const getLatestForceBefore = useCallback((targetShiftKey?: string): ShiftForce => {
     const list: ShiftData[] = Array.from(allLoadedShiftsRef.current.values());
@@ -904,10 +934,6 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     fetchActiveShift(true);
-    const interval = setInterval(() => {
-      fetchActiveShift(true);
-    }, 5000);
-    return () => clearInterval(interval);
   }, [fetchActiveShift]);
 
   // Helper to save shift directly to Firestore AND proxy to backend

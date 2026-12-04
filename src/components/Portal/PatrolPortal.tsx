@@ -220,6 +220,8 @@ export const PatrolPortal: React.FC = () => {
   // Performance Form State (with auto-sync with logged prosagoges, autofora, and vehicles)
   const [perfForm, setPerfForm] = useState<PatrolPerformance>(() => ({
     ...currentPerf,
+    elegxoiAtomonImedapoi: Math.max(Number(currentPerf.elegxoiAtomonImedapoi) || 0, loggedImedapoiProsagoges),
+    elegxoiAtomonAllodapoi: Math.max(Number(currentPerf.elegxoiAtomonAllodapoi) || 0, loggedAllodapoiProsagoges),
     prosagogesImedapoi: loggedImedapoiProsagoges,
     prosagogesAllodapoi: loggedAllodapoiProsagoges,
     syllipseisListia: loggedSyllipseisListia,
@@ -237,6 +239,8 @@ export const PatrolPortal: React.FC = () => {
     setPerfForm({
       ...currentPerf,
       stationCode: normActiveStationCode,
+      elegxoiAtomonImedapoi: Math.max(Number(currentPerf.elegxoiAtomonImedapoi) || 0, loggedImedapoiProsagoges),
+      elegxoiAtomonAllodapoi: Math.max(Number(currentPerf.elegxoiAtomonAllodapoi) || 0, loggedAllodapoiProsagoges),
       prosagogesImedapoi: loggedImedapoiProsagoges,
       prosagogesAllodapoi: loggedAllodapoiProsagoges,
       syllipseisListia: loggedSyllipseisListia,
@@ -367,6 +371,8 @@ export const PatrolPortal: React.FC = () => {
 
     setPerfForm({
       ...perf,
+      elegxoiAtomonImedapoi: Math.max(Number(perf.elegxoiAtomonImedapoi) || 0, pImed),
+      elegxoiAtomonAllodapoi: Math.max(Number(perf.elegxoiAtomonAllodapoi) || 0, pAllod),
       prosagogesImedapoi: pImed,
       prosagogesAllodapoi: pAllod,
       syllipseisListia: perf.syllipseisListia !== undefined ? perf.syllipseisListia : sListia,
@@ -669,6 +675,8 @@ export const PatrolPortal: React.FC = () => {
     // Auto sync Prosagoges, 6 Autofora categories, and Vehicle Recoveries
     const finalPerf: PatrolPerformance = {
       ...perfForm,
+      elegxoiAtomonImedapoi: Math.max(Number(perfForm.elegxoiAtomonImedapoi) || 0, loggedImedapoiProsagoges),
+      elegxoiAtomonAllodapoi: Math.max(Number(perfForm.elegxoiAtomonAllodapoi) || 0, loggedAllodapoiProsagoges),
       prosagogesImedapoi: loggedImedapoiProsagoges,
       prosagogesAllodapoi: loggedAllodapoiProsagoges,
       syllipseisListia: loggedSyllipseisListia,
@@ -686,38 +694,58 @@ export const PatrolPortal: React.FC = () => {
     setTimeout(() => setSubmitSuccess(false), 4000);
   };
 
+  const getCounterMin = (field: keyof PatrolPerformance): number => {
+    if (field === 'elegxoiAtomonImedapoi') return loggedImedapoiProsagoges;
+    if (field === 'elegxoiAtomonAllodapoi') return loggedAllodapoiProsagoges;
+    return 0;
+  };
+
   const updateCounter = (field: keyof PatrolPerformance, delta: number) => {
+    const minVal = getCounterMin(field);
     setPerfForm(prev => {
       const current = Number(prev[field] || 0);
-      const next = Math.max(0, current + delta);
+      const next = Math.max(minVal, current + delta);
       return { ...prev, [field]: next };
     });
   };
 
   const renderCounterControl = (field: keyof PatrolPerformance) => {
-    const value = perfForm[field] as number;
+    const minVal = getCounterMin(field);
+    const value = Number(perfForm[field] ?? 0);
+    const isAtMin = value <= minVal;
     return (
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button
           type="button"
+          disabled={isAtMin}
           onClick={() => updateCounter(field, -1)}
-          className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/30 border border-white/15 font-bold flex items-center justify-center text-white transition active:scale-95 cursor-pointer shrink-0"
-          title="Μείωση κατά 1"
+          className={`w-10 h-10 rounded-xl border border-white/15 font-bold flex items-center justify-center text-white transition shrink-0 ${
+            isAtMin
+              ? 'bg-white/5 opacity-35 cursor-not-allowed'
+              : 'bg-white/10 hover:bg-white/20 active:bg-white/30 active:scale-95 cursor-pointer'
+          }`}
+          title={isAtMin ? `Ελάχιστο όριο: ${minVal} (από προσαγωγές)` : 'Μείωση κατά 1'}
         >
           <Minus className="w-4 h-4" />
         </button>
         <input
           type="number"
-          min="0"
+          min={minVal}
           inputMode="numeric"
           value={value > 0 ? value : (value === 0 ? '0' : '')}
-          placeholder="0"
+          placeholder={String(minVal)}
           onFocus={e => e.target.select()}
           onChange={e => {
             const parsed = parseInt(e.target.value, 10);
             setPerfForm(prev => ({
               ...prev,
               [field]: isNaN(parsed) ? 0 : Math.max(0, parsed),
+            }));
+          }}
+          onBlur={() => {
+            setPerfForm(prev => ({
+              ...prev,
+              [field]: Math.max(minVal, Number(prev[field] || 0)),
             }));
           }}
           className="w-14 sm:w-16 h-10 text-center font-bold font-mono text-base sm:text-lg text-white bg-slate-950/80 border border-white/20 focus:border-blue-400 focus:bg-blue-950/60 focus:outline-hidden rounded-xl shadow-inner transition-colors px-1"
@@ -1087,6 +1115,8 @@ export const PatrolPortal: React.FC = () => {
             if (shift.isLocked) return;
             setPerfForm({
               ...currentPerf,
+              elegxoiAtomonImedapoi: Math.max(Number(currentPerf.elegxoiAtomonImedapoi) || 0, loggedImedapoiProsagoges),
+              elegxoiAtomonAllodapoi: Math.max(Number(currentPerf.elegxoiAtomonAllodapoi) || 0, loggedAllodapoiProsagoges),
               prosagogesImedapoi: loggedImedapoiProsagoges,
               prosagogesAllodapoi: loggedAllodapoiProsagoges,
               syllipseisListia: loggedSyllipseisListia,

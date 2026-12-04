@@ -260,9 +260,9 @@ export const PerformanceGrid: React.FC = () => {
                     <td className="p-2 text-center">
                       <input
                         type="number"
-                        min="0"
+                        min={perf.prosagogesImedapoi || 0}
                         value={perf.elegxoiAtomonImedapoi || 0}
-                        onChange={e => handleCellChange(code, 'elegxoiAtomonImedapoi', parseInt(e.target.value) || 0)}
+                        onChange={e => handleCellChange(code, 'elegxoiAtomonImedapoi', Math.max(perf.prosagogesImedapoi || 0, parseInt(e.target.value) || 0))}
                         className="w-14 text-center bg-slate-950/60 border border-white/10 rounded-md py-1 font-bold text-white focus:outline-hidden focus:border-blue-400"
                       />
                     </td>
@@ -270,9 +270,9 @@ export const PerformanceGrid: React.FC = () => {
                     <td className="p-2 text-center">
                       <input
                         type="number"
-                        min="0"
+                        min={perf.prosagogesAllodapoi || 0}
                         value={perf.elegxoiAtomonAllodapoi || 0}
-                        onChange={e => handleCellChange(code, 'elegxoiAtomonAllodapoi', parseInt(e.target.value) || 0)}
+                        onChange={e => handleCellChange(code, 'elegxoiAtomonAllodapoi', Math.max(perf.prosagogesAllodapoi || 0, parseInt(e.target.value) || 0))}
                         className="w-14 text-center bg-slate-950/60 border border-white/10 rounded-md py-1 font-bold text-white focus:outline-hidden focus:border-blue-400"
                       />
                     </td>
