@@ -7,10 +7,11 @@ import {
   POLICE_AREAS,
   POLICE_YPODIEFTHYNSEIS,
   POLICE_TROXAIA,
+  POLICE_GEV,
   POLICE_DEPARTMENTS,
 } from '../../data/defaultData';
 
-export type PoliceServiceType = 'Τ.Δ.Ε.Ε.' | 'Α.Τ.' | 'ΥΠ/ΝΣΗ' | 'Τ.Τ.';
+export type PoliceServiceType = 'Τ.Δ.Ε.Ε.' | 'Α.Τ.' | 'ΥΠ/ΝΣΗ' | 'Τ.Τ.' | 'Γ.Ε.Β.';
 
 interface DepartmentSelectorProps {
   value: string;
@@ -58,6 +59,17 @@ const detectTypeFromValue = (val: string): PoliceServiceType | null => {
   ) {
     return 'ΥΠ/ΝΣΗ';
   }
+  if (
+    valUpper.includes('ΕΝΔ. ΒΙΑΣ') ||
+    valUpper.includes('ΕΝΔΟΟΙΚΟΓΕΝΕΙΑΚ') ||
+    valUpper.startsWith('ΓΡ. ΕΝΔ') ||
+    valUpper.startsWith('ΓΡΑΦ. ΕΝΔ') ||
+    valUpper.startsWith('ΓΡΑΦΕΙΟ ΕΝΔ') ||
+    valUpper.startsWith('Γ.Ε.Β.') ||
+    valUpper.startsWith('Γ.Α.Ε.Β.')
+  ) {
+    return 'Γ.Ε.Β.';
+  }
   return null;
 };
 
@@ -97,6 +109,8 @@ export const DepartmentSelector: React.FC<DepartmentSelectorProps> = ({
         cleanSuffix = cleanSuffix.replace(/^Τ\.Δ\.Ε\.Ε\.\s*|^ΤΔΕΕ\s*|^Τ\.Α\.\s*|^ΤΑ\s*/i, '');
       } else if (currentDetected === 'ΥΠ/ΝΣΗ') {
         cleanSuffix = cleanSuffix.replace(/^ΥΠ\/ΝΣΗ\s*|^ΥΠΟΔ\/ΝΣΗ\s*|^ΥΠΟΔΙΕΥΘΥΝΣΗ\s*/i, '');
+      } else if (currentDetected === 'Γ.Ε.Β.') {
+        cleanSuffix = cleanSuffix.replace(/^ΓΡ\.\s*ΕΝΔ\.\s*ΒΙΑΣ\s*|^ΓΡΑΦ\.\s*ΕΝΔ\.\s*ΒΙΑΣ\s*|^ΓΡΑΦΕΙΟ\s*ΕΝΔΟΟΙΚΟΓΕΝΕΙΑΚΗΣ\s*ΒΙΑΣ\s*|^Γ\.Ε\.Β\.\s*|^Γ\.Α\.Ε\.Β\.\s*/i, '');
       }
 
       if (cleanSuffix.trim()) {
@@ -107,6 +121,8 @@ export const DepartmentSelector: React.FC<DepartmentSelectorProps> = ({
             ? 'Τ.Δ.Ε.Ε. '
             : type === 'ΥΠ/ΝΣΗ'
             ? 'ΥΠ/ΝΣΗ '
+            : type === 'Γ.Ε.Β.'
+            ? 'ΓΡ. ΕΝΔ. ΒΙΑΣ '
             : 'Τ.Τ. ';
         onChange(`${prefix}${cleanSuffix.trim()}`);
       }
@@ -124,6 +140,8 @@ export const DepartmentSelector: React.FC<DepartmentSelectorProps> = ({
         return POLICE_YPODIEFTHYNSEIS;
       case 'Τ.Τ.':
         return POLICE_TROXAIA;
+      case 'Γ.Ε.Β.':
+        return POLICE_GEV;
       default:
         return POLICE_DEPARTMENTS;
     }
@@ -147,13 +165,13 @@ export const DepartmentSelector: React.FC<DepartmentSelectorProps> = ({
             <span>{label}</span>
           </label>
           <span className="text-[10px] text-slate-400">
-            Επιλέξτε τύπο: <strong className="text-amber-300 font-mono">Α.Τ. | Τ.Δ.Ε.Ε. | Τ.Τ. | ΥΠ/ΝΣΗ</strong>
+            Επιλέξτε τύπο: <strong className="text-amber-300 font-mono">Α.Τ. | Τ.Δ.Ε.Ε. | Τ.Τ. | ΥΠ/ΝΣΗ | Γ.Ε.Β.</strong>
           </span>
         </div>
       )}
 
       {/* Service Type Selection Pills */}
-      <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-950/80 border border-white/10 rounded-xl">
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5 p-1 bg-slate-950/80 border border-white/10 rounded-xl">
         {POLICE_SERVICE_TYPES.map(st => {
           const isSelected = selectedType === st.id;
           return (
@@ -161,7 +179,7 @@ export const DepartmentSelector: React.FC<DepartmentSelectorProps> = ({
               key={st.id}
               type="button"
               onClick={() => handleTypeSelect(st.id as PoliceServiceType)}
-              className={`py-1.5 px-1 sm:px-2 rounded-lg font-black text-xs transition flex flex-col items-center justify-center text-center cursor-pointer ${
+              className={`py-1.5 px-1 sm:px-2 rounded-lg font-black text-[11px] sm:text-xs transition flex flex-col items-center justify-center text-center cursor-pointer ${
                 isSelected
                   ? 'bg-amber-400 text-slate-950 shadow-md shadow-amber-400/20 scale-[1.02]'
                   : 'text-slate-300 hover:text-white hover:bg-white/5'
@@ -174,7 +192,15 @@ export const DepartmentSelector: React.FC<DepartmentSelectorProps> = ({
                   isSelected ? 'text-slate-900/80 font-semibold' : 'text-slate-400'
                 }`}
               >
-                {st.id === 'Α.Τ.' ? 'Τμήμα' : st.id === 'Τ.Δ.Ε.Ε.' ? 'πρ. Τ.Α.' : st.id === 'Τ.Τ.' ? 'Τροχαία' : 'Υποδ/νση'}
+                {st.id === 'Α.Τ.'
+                  ? 'Τμήμα'
+                  : st.id === 'Τ.Δ.Ε.Ε.'
+                  ? 'πρ. Τ.Α.'
+                  : st.id === 'Τ.Τ.'
+                  ? 'Τροχαία'
+                  : st.id === 'Γ.Ε.Β.'
+                  ? 'Ενδ. Βία'
+                  : 'Υποδ/νση'}
               </span>
             </button>
           );
@@ -201,6 +227,8 @@ export const DepartmentSelector: React.FC<DepartmentSelectorProps> = ({
               ? 'Επιλέξτε από τη Λίστα ή πληκτρολογήστε Τ.Δ.Ε.Ε.'
               : selectedType === 'Τ.Τ.'
               ? 'Επιλέξτε από τη Λίστα ή πληκτρολογήστε Τ.Τ.'
+              : selectedType === 'Γ.Ε.Β.'
+              ? 'Επιλέξτε από τη Λίστα Γρ. Ενδ. Βίας'
               : 'Επιλέξτε από τη Λίστα Υποδιεύθυνση')
           }
           onChange={e => {
